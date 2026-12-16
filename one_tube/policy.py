@@ -75,17 +75,22 @@ def drive(station, actor, episode, kind=0, ticks=120, sigma=None, seed=0):
     """
     rng = torch.Generator().manual_seed(seed)
     start = INFO["starts"][str(episode)][kind]
-    station.reset(episode)
-    window = deque(maxlen=HISTORY)   # 최근 4시점의 (영상, 몸 감각)
-    for t in range(start + ticks):
-        prop = station.proprio()
-        if t > start - HISTORY:
-            window.append((shrink(station.render()), prop))
-        if t < start:
+    if (episode, kind) not in station.starts:   # 출발점까지 시연을 재생하고 그 순간을 저장해 둡니다.
+        station.reset(episode)
+        seen = []
+        for t in range(start):
+            prop = station.proprio()
+            if t > start - HISTORY:
+                seen.append((shrink(station.render()), prop))
             station.step_raw(station.demo_commands(episode)[t])
-            continue
-        if t == start:
-            first, score = station.judge.progress, station.judge.reward
+        station.starts[episode, kind] = station.save(), seen
+    saved, seen = station.starts[episode, kind]
+    station.load(saved)
+    window = deque(seen, maxlen=HISTORY)   # 최근 4시점의 (영상, 몸 감각)
+    first, score = station.judge.progress, station.judge.reward
+    for t in range(start, start + ticks):
+        prop = station.proprio()
+        window.append((shrink(station.render()), prop))
         items = [window[0]] * (HISTORY - len(window)) + list(window)   # 처음에는 같은 장면을 반복해 채움
         x = torch.as_tensor(np.stack([image for image, _ in items]))[None].to(DEVICE)
         p = torch.as_tensor(np.stack([body for _, body in items]))[None].to(DEVICE)

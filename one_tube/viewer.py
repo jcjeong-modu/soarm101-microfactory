@@ -90,6 +90,20 @@ class LiveViewer:
                 )
                 self.stop.wait(1.5)
 
+    def watch(self, name, start="ready"):
+        """보여 줄 정책과 출발점을 바꿉니다. 화면 오른쪽 패널에서 직접 골라도 됩니다."""
+        self.choice.value, self.start.value = name, start
+
+    def show(self, height=650):
+        """이미 떠 있는 뷰어를 지금 셀 아래에 한 번 더 보여 줍니다. 같은 화면이 두 곳에 보이는 것입니다."""
+        port = self.server.get_port()
+        try:
+            from google.colab import output
+
+            output.serve_kernel_port_as_iframe(port, path="/", width="100%", height=str(height), cache_in_notebook=False)
+        except ImportError:
+            print(f"브라우저에서 http://localhost:{port} 을 여세요.")
+
     def close(self):
         self.stop.set()
         self.thread.join(timeout=5)
@@ -105,11 +119,5 @@ def show_viewer(policies, previous=None, height=650):
     except Exception as error:
         print("3D 뷰어를 띄우지 못했습니다. 아래 학습 셀의 그림과 영상만으로도 진행할 수 있습니다.\n", repr(error))
         return None
-    port = viewer.server.get_port()
-    try:
-        from google.colab import output
-
-        output.serve_kernel_port_as_iframe(port, path="/", width="100%", height=str(height), cache_in_notebook=False)
-    except ImportError:
-        print(f"브라우저에서 http://localhost:{port} 을 여세요.")
+    viewer.show(height)
     return viewer

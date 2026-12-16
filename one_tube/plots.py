@@ -8,7 +8,7 @@ from .kit import INFO
 from .policy import KINDS, NEXT, lab, rollout
 from .station import HZ
 
-__all__ = ["demo_plot", "demo_clip", "dashboard", "drift_plot", "advantage_plot", "training_log_plot", "dev_table"]
+__all__ = ["demo_plot", "demo_clip", "dashboard", "rl_dashboard", "drift_plot", "advantage_plot", "training_log_plot", "dev_table"]
 
 
 def demo_plot(targets, tape_q, tape_reward, demo_stamps):
@@ -61,6 +61,35 @@ def dashboard(history, previews, epochs):
         epoch = max(previews)
         right.imshow(previews[epoch][-1])
         right.set_title(f"after epoch {epoch}: where the robot is 5 s after it starts on its own")
+    plt.close(fig)
+    return fig
+
+
+def rl_dashboard(log, rounds, rollouts):
+    """강화학습 회차별 기록. 왼쪽은 평균 보상, 오른쪽은 다음 단계를 통과한 횟수와 실패한 횟수."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 3.4))
+    x = np.arange(1, len(log) + 1)
+    if log:
+        reward = np.array([r["reward"] for r in log])
+        left.plot(x, reward, ".-", color="tab:blue", alpha=0.5, label="each round")
+        if len(log) >= 5:   # 흔들림이 커서 5회차 평균을 함께 그립니다.
+            left.plot(x[4:], np.convolve(reward, np.ones(5) / 5, mode="valid"), color="tab:blue", lw=2.5, label="average of last 5 rounds")
+        left.legend(fontsize=8)
+        right.plot(x, [r["passed"] for r in log], ".-", color="tab:green", label="passed the next stage")
+        right.plot(x, [r["failed"] for r in log], ".-", color="tab:red", label="failed (drop, collision ...)")
+        right.legend(fontsize=8)
+    for i, row in enumerate(log):   # 연습 구간이 바뀐 곳에 선을 긋고 구간 이름을 적습니다.
+        if i == 0 or row.get("stage") != log[i - 1].get("stage"):
+            for ax in (left, right):
+                ax.axvline(i + 0.5, color="gray", ls=":")
+            right.text(i + 0.7, rollouts + 0.3, str(row.get("stage", "")), fontsize=8, va="top")
+    left.axhline(0, color="gray", lw=0.5)
+    left.set_ylabel("average reward per attempt")
+    right.set_ylabel(f"attempts out of {rollouts}")
+    right.set_ylim(-0.5, rollouts + 0.5)
+    for ax in (left, right):
+        ax.set_xlim(0.5, rounds + 0.5)
+        ax.set_xlabel("round")
     plt.close(fig)
     return fig
 

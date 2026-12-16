@@ -27,6 +27,7 @@ class Station:
         self.nominal = self.source.pos[:2].copy()
         self.tube = model.body("tube_0").id
         self.judge = None
+        self.starts = {}   # (시연 번호, 출발점) → 그 순간의 저장본. 같은 출발점을 다시 쓸 때 시간을 아낍니다.
         # 정책이 보는 160×120 카메라. 그림자·반사·보조 표시는 끕니다.
         self.optical = mujoco.MjData(model)
         self.option = mujoco.MjvOption()
@@ -51,6 +52,25 @@ class Station:
         self.before = self.q.copy()             # 속도 계산용 직전 관절각
         if self.judge:
             self.judge.reset()
+
+    def save(self):
+        """지금 순간을 통째로 저장합니다. load로 되돌리면 같은 순간에서 다시 시작할 수 있습니다."""
+        state = np.empty(mujoco.mj_stateSize(self.m, FULL))
+        mujoco.mj_getState(self.m, self.d, state, FULL)
+        return {
+            "source": self.source.pos[:2].copy(), "state": state, "sent": self.sent.copy(),
+            "before": self.before.copy(), "judge": self.judge.save() if self.judge else None,
+        }
+
+    def load(self, saved):
+        self.source.pos[:2] = saved["source"]
+        mujoco.mj_resetData(self.m, self.d)
+        mujoco.mj_setState(self.m, self.d, saved["state"], FULL)
+        mujoco.mj_forward(self.m, self.d)
+        mujoco.mj_setState(self.m, self.d, saved["state"], FULL)
+        self.sent, self.before = saved["sent"].copy(), saved["before"].copy()
+        if self.judge:
+            self.judge.load(saved["judge"])
 
     @property
     def q(self):

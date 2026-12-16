@@ -1,5 +1,7 @@
 """채점기: 2 ms마다 물리 상태를 보고 다섯 단계와 실패를 판정하고 점수를 매깁니다."""
 
+import copy
+
 import numpy as np
 
 __all__ = ["SLOT", "STAGES", "POINTS", "HOLD", "ERRORS", "Judge"]
@@ -56,6 +58,16 @@ class Judge:
         self.reward = 0.0
         self.best = [0.0, 0.0, 0.0]             # 접근 보상용 최고 기록
         self.stamps = []                        # 각 단계를 통과한 시각(초)
+
+    KEYS = ("z0", "time", "progress", "fail", "grip", "lift", "dual", "solo", "guide", "dwell", "gap", "loss", "home", "reward", "best", "stamps")
+
+    def save(self):
+        """지금까지의 채점 상태를 복사해 둡니다."""
+        return {k: copy.deepcopy(getattr(self, k)) for k in self.KEYS}
+
+    def load(self, saved):
+        for k, v in saved.items():
+            setattr(self, k, copy.deepcopy(v))
 
     def _near(self, index, distance):
         """가까워진 만큼만 보상. 한 번 얻은 기록을 다시 얻을 수는 없습니다."""
