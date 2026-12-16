@@ -1,0 +1,5 @@
+mujoco==3.16.0
+mediapy
+pyopengl
+viser==1.1.1
+mjviser==0.0.14

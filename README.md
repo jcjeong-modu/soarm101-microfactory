@@ -8,7 +8,24 @@ MuJoCo 시뮬레이션에서 왼손이 누운 시험관을 들어 오른손에 �
 
 1. 위의 **Open in Colab** 버튼을 누릅니다.
 2. `런타임 → 런타임 유형 변경`에서 **L4 GPU 이상**을 고릅니다.
-3. 위에서부터 셀을 차례로 실행합니다. 수업 자료(약 60 MB)는 노트북이 이 저장소의 [릴리스](https://github.com/jcjeong-modu/soarm101-microfactory/releases/latest)에서 내려받습니다.
+3. 위에서부터 셀을 차례로 실행합니다. 첫 셀이 이 저장소를 통째로 받아 오므로(약 30 MB) 따로 준비할 파일은 없습니다.
+
+## 저장소 구성
+
+| 경로 | 내용 |
+|---|---|
+| `SO101_One_Tube_Colab.ipynb` | 학생이 실행하는 노트북. 설명, 질문, 직접 바꿔 볼 학습 코드 |
+| `one_tube/` | 노트북이 불러오는 수업 도구 |
+| `one_tube/station.py` | 작업대: 명령을 받아 물리를 진행하고 네 카메라 영상을 돌려줌 |
+| `one_tube/judge.py` | 채점기: 다섯 단계와 실패 판정, 점수 |
+| `one_tube/policy.py` | 정책 신경망과 정책을 실행하는 도구 |
+| `one_tube/data.py` | 모방학습 자료 만들기와 검증 |
+| `one_tube/viewer.py` | 실시간 3D 뷰어 |
+| `one_tube/plots.py` | 그래프와 표 |
+| `assets/station.mjb.xz` | 로봇 두 대, 작업대, 랙, 시험관, 카메라를 담은 MuJoCo 장면(압축) |
+| `assets/replay.npz` | 시연 50편의 시작 상태와 명령 |
+| `assets/*.pt` | 미리 학습한 정책 가중치(BC와 PPO 회차별) |
+| `assets/lesson.json` | 시연 번호, 출발점, 학습 기록 요약, 평가 표 |
 
 ## 다루는 내용
 
